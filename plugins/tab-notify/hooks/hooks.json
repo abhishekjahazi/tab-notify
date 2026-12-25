@@ -1,0 +1,54 @@
+{
+  "description": "Terminal-style desktop notifications for every Claude Code event, plus a spinner in the Windows Terminal tab while Claude works.",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" busy", "timeout": 5 } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" busy", "timeout": 5 } ] },
+      { "matcher": "AskUserQuestion|ExitPlanMode", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" busy", "timeout": 5 } ] }
+    ],
+    "PermissionRequest": [
+      { "matcher": "", "hooks": [
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" wait", "timeout": 5 },
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 }
+      ] }
+    ],
+    "PermissionDenied": [
+      { "matcher": "", "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 } ] }
+    ],
+    "Elicitation": [
+      { "hooks": [
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" wait", "timeout": 5 },
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 }
+      ] }
+    ],
+    "StopFailure": [
+      { "hooks": [
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" clear", "timeout": 5 },
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 }
+      ] }
+    ],
+    "SubagentStop": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 } ] }
+    ],
+    "TaskCompleted": [
+      { "hooks": [ { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\"", "async": true, "timeout": 30 } ] }
+    ],
+    "Stop": [
+      { "hooks": [
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" clear", "timeout": 5 },
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\" Stop", "async": true, "timeout": 30 }
+      ] }
+    ],
+    "Notification": [
+      { "matcher": "", "hooks": [
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeTab.exe\" wait", "timeout": 5 },
+        { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ClaudeNotify.exe\" Notification", "async": true, "timeout": 30 }
+      ] }
+    ]
+  }
+}

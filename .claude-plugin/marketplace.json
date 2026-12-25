@@ -1,0 +1,16 @@
+{
+  "name": "tab-notify",
+  "metadata": {
+    "description": "Terminal-style desktop notifications for Claude Code on Windows"
+  },
+  "owner": {
+    "name": "abhishekjahazi"
+  },
+  "plugins": [
+    {
+      "name": "tab-notify",
+      "source": "./plugins/tab-notify",
+      "description": "Desktop notifications for every Claude Code event, labelled with the tab they came from, plus a working spinner in the Windows Terminal tab."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+﻿{
+  "name": "tab-notify",
+  "description": "Windows desktop notifications for Claude Code in a terminal style: permission requests, questions, errors and finished tasks, labelled with the tab they came from. Adds a spinner to the Windows Terminal tab while Claude works and stays quiet for the tab you are looking at.",
+  "version": "1.1.1",
+  "author": {
+    "name": "abhishekjahazi"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/abhishekjahazi/tab-notify",
+  "repository": "https://github.com/abhishekjahazi/tab-notify",
+  "keywords": ["notifications", "windows", "windows-terminal", "toast", "hooks"]
+}
