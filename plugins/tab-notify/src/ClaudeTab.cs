@@ -61,6 +61,12 @@ static class ClaudeTab
         // stop the spinner. Don't start it for them; it starts when Claude runs its first tool.
         if (prompt && mode == "busy" && System.Text.RegularExpressions.Regex.IsMatch(input, "\"prompt\"\\s*:\\s*\"\\s*/")) return 0;
 
+        // Tool calls made by sub-agents (they carry "agent_id") don't start the spinner. Background
+        // agents keep working after Claude's reply is finished, and they end with SubagentStop rather
+        // than Stop, so a spinner they started would never stop. While Claude itself is working, its
+        // own tool calls keep the spinner going anyway.
+        if (mode == "busy" && System.Text.RegularExpressions.Regex.IsMatch(input, "\"agent_id\"\\s*:\\s*\"[^\"]")) return 0;
+
         string seq;
         switch (mode)
         {
