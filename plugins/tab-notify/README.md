@@ -5,7 +5,7 @@ Desktop notifications for Claude Code on Windows, in a terminal style.
 - A card pops up in the bottom-right corner when Claude needs approval, asks a question, hits an error, or finishes.
 - Each card shows the Windows Terminal tab and folder it came from.
 - No card is shown for the tab you are currently looking at.
-- The Windows Terminal tab shows a spinner while Claude works and turns yellow while it waits for you.
+- The Windows Terminal tab shows a spinner while Claude works and turns yellow while it waits for you. The spinner also stops when you press Esc to interrupt Claude.
 - Click a card to jump straight to the tab it came from, even if you renamed the tab or have several Windows Terminal windows.
 - Cards that need you stay until you act, and close by themselves once you answer in the terminal. Cards that only tell you something close after 7 seconds; hovering pauses them.
 - No duplicates: reminders for something that already has a card are dropped, and so is the same event arriving twice.

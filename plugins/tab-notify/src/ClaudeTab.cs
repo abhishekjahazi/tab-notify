@@ -41,6 +41,7 @@ static class ClaudeTab
     static int Main(string[] args)
     {
         string mode = args.Length > 0 ? args[0].ToLowerInvariant() : "clear";
+        if (mode == "watch") { uint wp; if (args.Length > 1 && uint.TryParse(args[1], out wp)) Watch(wp); return 0; }
 
         // Drain the hook JSON (Claude pipes it in) and skip the "idle" reminder.
         string input = "";
@@ -88,7 +89,107 @@ static class ClaudeTab
         uint w; WriteFile(h, b, (uint)b.Length, out w, IntPtr.Zero);
         CloseHandle(h);
         FreeConsole();
+
+        if (target != 0)
+        {
+            SaveState(target, mode);
+            if (mode == "busy") StartWatcher(target);
+        }
         return 0;
+    }
+
+    // ---------- stuck-spinner watcher
+    // Pressing Esc to stop Claude sends no "finished" event, so nothing would stop the spinner.
+    // While the spinner is on, a small watcher reads the session's console title: Claude Code
+    // starts it with a moving glyph while it works and with "✳" when it's idle. Once the title has
+    // said idle for a few seconds and the tab is still marked busy, the watcher clears the spinner.
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern uint GetConsoleTitleW(StringBuilder sb, uint size);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+
+    static string StatePath(uint cpid)
+    {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaudeNotify", "tabs");
+        return Path.Combine(dir, cpid + ".txt");
+    }
+
+    static void SaveState(uint cpid, string mode)
+    {
+        try { string p = StatePath(cpid); Directory.CreateDirectory(Path.GetDirectoryName(p)); File.WriteAllText(p, mode); } catch { }
+    }
+
+    static string ReadState(uint cpid)
+    {
+        try { return File.ReadAllText(StatePath(cpid)).Trim(); } catch { return ""; }
+    }
+
+    static void StartWatcher(uint cpid)
+    {
+        try
+        {
+            bool fresh;
+            using (var m = new System.Threading.Mutex(false, "Local\\ClaudeTabWatch-" + cpid, out fresh))
+                if (!fresh) return;   // a watcher for this session is already running
+            // ShellExecute, so the watcher doesn't hold on to the hook's output pipes.
+            var psi = new System.Diagnostics.ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "watch " + cpid);
+            psi.UseShellExecute = true;
+            psi.WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden;
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch { }
+    }
+
+    static void Watch(uint cpid)
+    {
+        bool fresh;
+        using (var m = new System.Threading.Mutex(true, "Local\\ClaudeTabWatch-" + cpid, out fresh))
+        {
+            if (!fresh) return;
+            IntPtr proc = OpenProcess(0x00100000 /* SYNCHRONIZE */, false, cpid);
+            if (proc == IntPtr.Zero) return;
+            try
+            {
+                int idleFor = 0;
+                while (WaitForSingleObject(proc, 1000) != 0)   // until Claude exits, checking once a second
+                {
+                    if (ReadState(cpid) != "busy") return;     // finished, waiting for you, or cleared: done
+                    string t = TitleOf(cpid);
+                    if (t == null) return;
+                    idleFor = t.StartsWith("✳") ? idleFor + 1 : 0;
+                    if (idleFor >= 5)
+                    {
+                        if (ReadState(cpid) == "busy" && WriteTo(cpid, "\x1b]9;4;0;0\x07")) SaveState(cpid, "clear");
+                        return;
+                    }
+                }
+            }
+            finally { CloseHandle(proc); }
+        }
+    }
+
+    static string TitleOf(uint cpid)
+    {
+        FreeConsole();
+        if (!AttachConsole(cpid)) return null;
+        try { var sb = new StringBuilder(1024); GetConsoleTitleW(sb, (uint)sb.Capacity); return sb.ToString(); }
+        finally { FreeConsole(); }
+    }
+
+    static bool WriteTo(uint cpid, string seq)
+    {
+        FreeConsole();
+        if (!AttachConsole(cpid)) return false;
+        try
+        {
+            IntPtr h = CreateFileW("CONOUT$", 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == new IntPtr(-1)) return false;
+            byte[] b = Encoding.ASCII.GetBytes(seq);
+            uint w; bool ok = WriteFile(h, b, (uint)b.Length, out w, IntPtr.Zero);
+            CloseHandle(h);
+            return ok;
+        }
+        finally { FreeConsole(); }
     }
 
     static void Forward(string input)
